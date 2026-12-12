@@ -15,6 +15,7 @@ export default {
     off: "off",
     progress: "progress:",
     lawShort: ["inertia", "F = ma", "recoil"],
+    sameForce: "same force",
     device: "device",
   },
   device: {

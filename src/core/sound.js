@@ -59,13 +59,7 @@ function ensure() {
 export function unlock() {
   const c = ensure();
   if (c && c.state === "suspended") c.resume();
-  // the menu tried to start its track before the first tap and was refused
-  const a = music.current;
-  if (a && a.paused && getState().music && !a.dataset.missing) {
-    a.play()
-      .then(() => music.fade(a, 0.45))
-      .catch(() => {});
-  }
+  music.resume();
 }
 addEventListener("pointerdown", unlock, { once: true, capture: true });
 addEventListener("keydown", unlock, { once: true, capture: true });
@@ -134,46 +128,73 @@ export function setRate(r) {
   music.setRate(r);
 }
 
+// Music goes through WebAudio gain nodes: fades stay smooth (iOS ignores audio.volume)
+// and a fade-out can never pause a track that has just become current again.
 const music = {
-  els: new Map(),
+  tracks: new Map(),
   current: null,
   get(name) {
-    if (!this.els.has(name)) {
+    if (!this.tracks.has(name)) {
       const a = new Audio(`${base}music/${name}.mp3`);
       a.loop = true;
-      a.preload = name === "menu" ? "auto" : "none";
-      a.volume = 0;
-      a.addEventListener("error", () => (a.dataset.missing = "1"));
-      this.els.set(name, a);
+      a.preload = name === "menu" ? "auto" : "metadata";
+      const track = { name, a, gain: null, timer: 0, missing: false };
+      a.addEventListener("error", () => (track.missing = true));
+      this.tracks.set(name, track);
     }
-    return this.els.get(name);
+    const track = this.tracks.get(name);
+    if (!track.gain && ctx) {
+      track.gain = ctx.createGain();
+      track.gain.gain.value = 0;
+      ctx.createMediaElementSource(track.a).connect(track.gain).connect(ctx.destination);
+    }
+    return track;
   },
-  fade(a, to, ms = 600) {
-    const from = a.volume;
-    const t0 = performance.now();
-    const step = (now) => {
-      const k = Math.min(1, (now - t0) / ms);
-      a.volume = Math.min(1, Math.max(0, from + (to - from) * k));
-      if (k < 1) requestAnimationFrame(step);
-      else if (to === 0) a.pause();
-    };
-    requestAnimationFrame(step);
+  // start buffering a track before it is needed
+  warm(name) {
+    const { a } = this.get(name);
+    if (a.preload !== "auto") {
+      a.preload = "auto";
+      a.load();
+    }
+  },
+  fade(track, to, ms = 600) {
+    clearTimeout(track.timer);
+    if (track.gain) {
+      const g = track.gain.gain;
+      const now = ctx.currentTime;
+      g.cancelScheduledValues(now);
+      g.setValueAtTime(g.value, now);
+      g.linearRampToValueAtTime(to, now + ms / 1000);
+    } else {
+      track.a.volume = to;
+    }
+    if (to === 0) {
+      track.timer = setTimeout(() => {
+        if (this.current !== track) track.a.pause();
+      }, ms + 60);
+    }
   },
   play(name, { restart = false } = {}) {
     if (!MUSIC.includes(name)) return;
     const next = this.get(name);
     if (this.current && this.current !== next) this.fade(this.current, 0);
     this.current = next;
-    if (!getState().music || next.dataset.missing) return;
-    if (restart) next.currentTime = 0;
-    next
+    if (!getState().music || next.missing) return;
+    if (restart) next.a.currentTime = 0;
+    clearTimeout(next.timer);
+    next.a
       .play()
       .then(() => this.fade(next, 0.45))
       .catch(() => {});
   },
+  // the menu asks for its track before the first tap; try again once audio is allowed
+  resume() {
+    if (this.current) this.play(this.current.name);
+  },
   // quieter music while an experiment runs, so the physics sounds stand out
   duck(on) {
-    if (this.current && !this.current.paused)
+    if (this.current && !this.current.a.paused)
       this.fade(this.current, on ? 0.18 : 0.45, 400);
   },
   stop() {
@@ -181,7 +202,7 @@ const music = {
     this.current = null;
   },
   setRate(r) {
-    this.els.forEach((a) => {
+    this.tracks.forEach(({ a }) => {
       a.playbackRate = Math.max(0.5, r);
       a.preservesPitch = false;
     });

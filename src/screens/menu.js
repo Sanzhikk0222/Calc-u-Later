@@ -8,7 +8,7 @@ import { openLevels } from "../modals/levels.js";
 import { openLaws } from "../modals/laws.js";
 import { openControls } from "../modals/controls.js";
 import { openDevice } from "../modals/device.js";
-import { preloaded } from "../core/preload.js";
+import { createNewtonScene } from "../ui/newtonScene.js";
 
 const base = import.meta.env.BASE_URL;
 
@@ -17,11 +17,6 @@ export function mount(root, { go }) {
   el.className = "screen menu";
   el.innerHTML = `
     <div class="menu-stage">
-      <video class="menu-video" muted loop playsinline autoplay preload="auto" poster="${base}video/menu-poster.jpg" aria-hidden="true" tabindex="-1" disablepictureinpicture>
-        <source src="${base}video/menu-loop.webm" type="video/webm" />
-        <source src="${base}video/menu-loop.mp4" type="video/mp4" />
-      </video>
-      <div class="menu-film" aria-hidden="true"><span class="menu-tag hand" data-t="tagline"></span></div>
       <h1 class="sr-only">Calc-u-Later</h1>
       <div class="sticky curl menu-note">
         <div class="tape"></div>
@@ -44,17 +39,14 @@ export function mount(root, { go }) {
     </div>`;
   root.append(el);
 
-  const video = el.querySelector("video");
-  if (preloaded("video")) {
-    video.poster = preloaded("poster") || video.poster;
-    video.src = preloaded("video");
-  }
-  video.play?.().catch(() => {});
+  const scene = createNewtonScene(base, t("tagline"));
+  el.querySelector(".menu-stage").prepend(scene.el);
   const note = el.querySelector(".menu-note");
   const items = () => [...note.querySelectorAll(".mbtn, .ages, .note-head")];
 
   function renderText() {
     el.querySelectorAll("[data-t]").forEach((n) => (n.textContent = t(n.dataset.t)));
+    scene.setText(t("tagline"), t("menu.sameForce"));
     const s = getState();
     const ages = el.querySelector(".ages");
     ages.innerHTML = AGES.map(
@@ -133,6 +125,7 @@ export function mount(root, { go }) {
 
   renderText();
   music.play("menu");
+  setTimeout(() => music.warm("level"), 4000);
   if (!getState().device)
     setTimeout(() => openDevice({ first: true, onClose: renderText }), 400);
 
@@ -141,7 +134,7 @@ export function mount(root, { go }) {
     destroy() {
       removeEventListener("keydown", onKey);
       offLang();
-      video.pause();
+      scene.destroy();
     },
   };
 }

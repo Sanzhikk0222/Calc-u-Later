@@ -15,6 +15,7 @@ export default {
     off: "өшірулі",
     progress: "жетістік:",
     lawShort: ["инерция", "F = ma", "кері әсер"],
+    sameForce: "сол күш",
     device: "құрылғы",
   },
   device: {

@@ -4,7 +4,7 @@
   overflow: hidden;
 }
 
-/* 16:9 stage that always shows the whole video; sticky notes are placed in % of it */
+/* 16:9 stage that always shows the whole scene; sticky notes are placed in % of it */
 .menu-stage {
   position: relative;
   width: min(100vw, 177.78vh);
@@ -18,8 +18,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  -webkit-mask-image: radial-gradient(130% 120% at 50% 50%, #000 62%, transparent 76%);
-  mask-image: radial-gradient(130% 120% at 50% 50%, #000 62%, transparent 76%);
+  overflow: visible;
 }
 
 .menu-note {
@@ -165,7 +164,7 @@
   }
 }
 
-/* Portrait phones: video on top, notes stacked below */
+/* Portrait phones: scene on top, notes stacked below */
 [data-orient="port"] .menu {
   place-items: start center;
   overflow-y: auto;
@@ -305,48 +304,4 @@
 }
 [data-device="phone"][data-orient="land"] .set-note > .hand {
   font-size: 2cqw;
-}
-
-/* The Russian tagline is drawn into the video. Other languages cover it with
-   a strip of correction tape and write over it by hand. */
-.menu-film {
-  position: absolute;
-  inset: 0;
-  container-type: inline-size;
-  pointer-events: none;
-}
-.menu-tag {
-  position: absolute;
-  left: 67%;
-  top: 30.8%;
-  min-width: 24%;
-  padding: 0.3em 0.55em 0.2em;
-  transform: translate(-50%, -46%) rotate(-1.2deg);
-  font-size: 2.7cqw;
-  font-weight: 700;
-  line-height: 1.1;
-  text-align: center;
-  white-space: nowrap;
-  color: var(--graphite);
-  background: #fbf8ee;
-  border-radius: 3px 6px 4px 7px / 6px 3px 7px 4px;
-  box-shadow:
-    0 0 0 1px rgba(52, 49, 61, 0.06),
-    0 1px 3px rgba(52, 49, 61, 0.12);
-  animation: tag-in 0.6s var(--ease) 0.5s both;
-}
-html[lang="ru"] .menu-tag {
-  display: none;
-}
-@keyframes tag-in {
-  from {
-    clip-path: inset(0 100% 0 0);
-  }
-  to {
-    clip-path: inset(0 0 0 0);
-  }
-}
-[data-orient="port"] .menu-film {
-  bottom: auto;
-  height: 56.25vw;
 }

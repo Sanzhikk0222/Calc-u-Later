@@ -15,6 +15,7 @@ export default {
     off: "выкл",
     progress: "прогресс:",
     lawShort: ["инерция", "F = ma", "отдача"],
+    sameForce: "та же сила",
     device: "устройство",
   },
   device: {
