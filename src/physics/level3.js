@@ -125,7 +125,7 @@ export function simulate(p) {
           c.x += dir * c.v * DT;
           c.vy -= G * DT;
           c.y += c.vy * DT;
-          c.rot += dir * 3 * DT;
+          c.rot -= dir * 3 * DT;
           if (c.y <= 0) {
             c.y = 0;
             c.mode = "wreck";

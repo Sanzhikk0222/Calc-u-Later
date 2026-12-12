@@ -8,6 +8,7 @@ import { openLevels } from "../modals/levels.js";
 import { openLaws } from "../modals/laws.js";
 import { openControls } from "../modals/controls.js";
 import { openDevice } from "../modals/device.js";
+import { preloaded } from "../core/preload.js";
 
 const base = import.meta.env.BASE_URL;
 
@@ -44,6 +45,10 @@ export function mount(root, { go }) {
   root.append(el);
 
   const video = el.querySelector("video");
+  if (preloaded("video")) {
+    video.poster = preloaded("poster") || video.poster;
+    video.src = preloaded("video");
+  }
   video.play?.().catch(() => {});
   const note = el.querySelector(".menu-note");
   const items = () => [...note.querySelectorAll(".mbtn, .ages, .note-head")];

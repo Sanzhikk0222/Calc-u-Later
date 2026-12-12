@@ -108,7 +108,7 @@ export function simulate(p) {
       s.x += s.v * DT;
       s.vy -= G * DT;
       s.y += s.vy * DT;
-      s.rot += spin * DT;
+      s.rot -= spin * DT;
       if (s.x + g.block / 2 >= g.edgeX + pl.wallX && s.y < g.wallH) {
         s.x = g.edgeX + pl.wallX - g.block / 2;
         s.v = -1.2;
@@ -128,7 +128,7 @@ export function simulate(p) {
       s.x += s.v * DT;
       s.vy -= G * DT;
       s.y += s.vy * DT;
-      s.rot -= 4 * DT;
+      s.rot += 4 * DT;
       if (s.y <= 0) {
         s.y = 0;
         s.phase = "slide";

@@ -59,6 +59,13 @@ function ensure() {
 export function unlock() {
   const c = ensure();
   if (c && c.state === "suspended") c.resume();
+  // the menu tried to start its track before the first tap and was refused
+  const a = music.current;
+  if (a && a.paused && getState().music && !a.dataset.missing) {
+    a.play()
+      .then(() => music.fade(a, 0.45))
+      .catch(() => {});
+  }
 }
 addEventListener("pointerdown", unlock, { once: true, capture: true });
 addEventListener("keydown", unlock, { once: true, capture: true });
@@ -134,7 +141,7 @@ const music = {
     if (!this.els.has(name)) {
       const a = new Audio(`${base}music/${name}.mp3`);
       a.loop = true;
-      a.preload = "none";
+      a.preload = name === "menu" ? "auto" : "none";
       a.volume = 0;
       a.addEventListener("error", () => (a.dataset.missing = "1"));
       this.els.set(name, a);

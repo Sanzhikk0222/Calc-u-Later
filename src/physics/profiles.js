@@ -71,6 +71,7 @@ export const PROFILES = {
         fixed: railSetup({ m1: 2, mu: 0.12, push: 0.4 }, { F: 36, m2: 3.5 }, 0.35, 0.7),
         controls: [
           force(50, 80),
+          { key: "m1", unit: "kg", min: 1, max: 8, step: 0.5, initial: 2 },
           { key: "m2", unit: "kg", min: 1, max: 8, step: 0.5, initial: 3 },
         ],
       },

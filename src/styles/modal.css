@@ -722,3 +722,9 @@ body.modal-open #app {
   font-size: 1.1rem;
   padding: 0.3rem;
 }
+.stamp-hint {
+  margin: -0.2rem 0 0.6rem;
+  font-size: 1.3rem;
+  color: var(--force);
+  transform: rotate(-1.5deg);
+}

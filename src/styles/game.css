@@ -443,3 +443,18 @@
   right: 14%;
   margin-left: 0;
 }
+
+/* Three sliders (third law for teens and adults) need tighter heads */
+.ctl-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sliders:has(> .ctl:nth-child(3)) {
+  gap: 12px;
+}
+.sliders:has(> .ctl:nth-child(3)) .ctl-head {
+  font-size: 0.98rem;
+}
+[data-device="phone"][data-orient="land"] .sliders:has(> .ctl:nth-child(3)) .pm {
+  display: none;
+}

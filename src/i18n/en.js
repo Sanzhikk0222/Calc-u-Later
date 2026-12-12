@@ -255,6 +255,7 @@ export default {
     easiest: "easiest:",
     hardest: "worth repeating:",
     law: "law {n}",
+    left: "laws left to pass: {n}",
     stamp: "PASSED",
     menu: "menu",
     again: "play again",

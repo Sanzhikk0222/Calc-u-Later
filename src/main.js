@@ -12,7 +12,22 @@ import "./styles/game.css";
 import { applyDevice } from "./core/device.js";
 import { getState } from "./core/store.js";
 import { go } from "./app.js";
+import { preloadMenu } from "./core/preload.js";
 
 document.documentElement.lang = getState().lang;
 applyDevice();
-document.fonts?.ready.finally(() => go("menu"));
+const boot = document.getElementById("boot");
+const bar = boot?.querySelector("i");
+const fonts = document.fonts ? document.fonts.ready : Promise.resolve();
+const media = preloadMenu((k) => bar && (bar.style.transform = `scaleX(${k})`));
+
+Promise.all([fonts, media]).finally(() => {
+  go("menu");
+  // let the menu paint once under the loader, then lift it
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      boot?.classList.add("gone");
+      setTimeout(() => boot?.remove(), 700);
+    }),
+  );
+});

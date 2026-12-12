@@ -125,7 +125,7 @@ export function simulate(p) {
       s.crateX += s.crateV * DT;
       s.crateVy -= G * DT;
       s.crateY += s.crateVy * DT;
-      s.crateA += crateSpin * DT;
+      s.crateA -= crateSpin * DT;
       if (s.crateY <= 0) {
         s.crateY = 0;
         s.mode = "ground";

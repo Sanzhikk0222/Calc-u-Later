@@ -31,10 +31,12 @@ export function openResults({ onMenu, onAgain }) {
       ? `<div class="notes"><div class="sticky">${t("results.easiest")}<br><b>${t("results.law", { n: ROMAN[easy] })}</b></div>
          <div class="sticky">${t("results.hardest")}<br><b>${t("results.law", { n: ROMAN[hard] })}</b></div></div>`
       : "";
+  const passed = runs.every((r) => r.done);
+  const left = runs.filter((r) => !r.done).length;
   music.play("results", { restart: true });
   const m = openModal(
     `<div class="sheet results"><h2 class="win-title">${t("results.title")}</h2>
-      ${runs.every((r) => r.done) ? `<div class="stamp">${t("results.stamp")}</div>` : ""}
+      ${passed ? `<div class="stamp">${t("results.stamp")}</div>` : `<div class="hand stamp-hint">${t("results.left", { n: left })}</div>`}
       <table><tr><th></th><th>${t("results.attempts")}</th><th>${t("results.time")}</th><th>${t("results.grade")}</th></tr>${rows}</table>
       ${notes}
       <div class="row">
@@ -44,7 +46,7 @@ export function openResults({ onMenu, onAgain }) {
       </div></div>`,
     { dismissible: false },
   );
-  setTimeout(() => play("stamp"), 950);
+  if (passed) setTimeout(() => play("stamp"), 950);
   m.el.addEventListener("click", (e) => {
     const act = e.target.closest("[data-act]")?.dataset.act;
     if (!act) return;
