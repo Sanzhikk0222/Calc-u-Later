@@ -1,0 +1,306 @@
+import { t, unit, onLang } from "../core/i18n.js";
+import { getState, getRun, recordAttempt } from "../core/store.js";
+import { music, play, setSound } from "../core/sound.js";
+import { PROFILES, initialValues, buildParams } from "../physics/profiles.js";
+import { buzz } from "../core/device.js";
+import { createStage } from "../render/stage.js";
+import { createSlider } from "../ui/slider.js";
+import { sketchAll } from "../ui/sketch.js";
+import { icons } from "../ui/icons.js";
+import { openModal, hasModal } from "../ui/modal.js";
+import { openReport } from "../modals/report.js";
+import { openResults } from "../modals/results.js";
+import level1 from "../levels/level1.js";
+import level2 from "../levels/level2.js";
+import level3 from "../levels/level3.js";
+
+const LEVELS = { 1: level1, 2: level2, 3: level3 };
+const UNITS = { N: "N", kg: "kg", m: "m", deg: "deg" };
+
+export function mount(root, { go, level: n = 1 }) {
+  const age = getState().age;
+  const profile = PROFILES[age];
+  const level = LEVELS[n];
+  level.preview = profile.preview;
+  const controlsDef = profile.levels[n].controls;
+  let values = initialValues(age, n);
+  let params = buildParams(age, n, values);
+  let busy = false;
+  let since = performance.now();
+  let pausedAt = 0;
+
+  const el = document.createElement("div");
+  el.className = "screen game";
+  el.innerHTML = `
+    <canvas class="scene" aria-label="${t(`l${n}.law`)}"></canvas>
+    <div class="hud-top">
+      <button class="pb icon-btn" data-act="pause" data-r="10" aria-label="${t("game.paused")}">${icons.pause}</button>
+      <div class="sticky task"><div class="tape"></div><div class="task-law hand"></div><div class="task-text"></div></div>
+    </div>
+    <div class="counters"><span><span data-t="game.attempt"></span> <b class="hand att"></b></span><span><span data-t="game.time"></span> <b class="hand clock"></b></span></div>
+    <div class="sheet book" data-r="4"><div class="book-head hand"></div><div class="formula"></div><div class="rows"></div><div class="book-note hand"></div></div>
+    <div class="slow-badge hand" data-t="game.slow"></div>
+    <div class="sticky blue curl panel"><div class="tape"></div>
+      <div class="sliders"></div>
+      <div class="actions">
+        <button class="pb icon-btn book-toggle" data-act="book" data-r="10" aria-label="${t("game.book")}">${icons.book}</button>
+        <button class="pb retry" data-act="retry" data-r="10">${icons.retry}<span data-t="game.retry"></span></button>
+        <button class="pb launch" data-act="launch" data-r="14"><span class="marker"><span data-t="game.launch"></span> ▸</span></button>
+      </div>
+    </div>
+    <div class="rotate-hint">
+      <div class="sticky rotate-note"><div class="tape"></div>
+        <div class="rotate-phone">${icons.phone}</div>
+        <div class="hand rotate-title" data-t="game.rotate"></div>
+        <div class="rotate-sub" data-t="game.rotateSub"></div>
+        <button class="pb" data-act="portrait" data-r="10"><span data-t="game.rotateOk"></span></button>
+      </div>
+    </div>`;
+  root.append(el);
+  el.querySelector(".book").classList.add("pb");
+  if (sessionStorage.getItem("portrait-ok")) el.classList.add("portrait-ok");
+
+  const canvas = el.querySelector("canvas");
+  const stage = createStage(canvas, level);
+  const sliders = controlsDef.map((c) => {
+    const key = c.key === "F" ? level.paramKey.F : c.key;
+    const s = createSlider(
+      c,
+      t(`game.params.${key}`),
+      unit(UNITS[c.unit]),
+      values[c.key],
+      (v) => {
+        values = { ...values, [c.key]: v };
+        refresh();
+      },
+    );
+    s.key = c.key;
+    s.labelKey = key;
+    el.querySelector(".sliders").append(s.el);
+    return s;
+  });
+
+  function refresh() {
+    params = buildParams(age, n, values);
+    if (!busy) stage.setup(params, values);
+    renderBook();
+  }
+
+  function renderBook() {
+    const b = level.book(params, profile.display);
+    el.querySelector(".book-head").textContent = t("game.textbook");
+    el.querySelector(".formula").innerHTML = b.formula;
+    el.querySelector(".rows").innerHTML = b.rows
+      .map(
+        ([k, v, cls = ""]) =>
+          `<div class="brow ${cls}"><span>${k}</span><b class="num">${v}</b></div>`,
+      )
+      .join("");
+    el.querySelector(".book-note").textContent = b.note;
+  }
+
+  function renderText() {
+    el.querySelectorAll("[data-t]").forEach((x) => (x.textContent = t(x.dataset.t)));
+    el.querySelector(".task-law").textContent = t(`l${n}.law`);
+    el.querySelector(".task-text").textContent = t(`l${n}.task`);
+    sliders.forEach((s) => s.setLabel(t(`game.params.${s.labelKey}`)));
+    renderBook();
+    renderCounters();
+  }
+
+  function renderCounters() {
+    el.querySelector(".att").textContent = getRun(age, n).attempts + 1;
+  }
+
+  const clockEl = el.querySelector(".clock");
+  const tick = setInterval(() => {
+    if (pausedAt) return;
+    const s = (getRun(age, n).time || 0) + (performance.now() - since) / 1000;
+    clockEl.textContent = `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+  }, 250);
+
+  function layout() {
+    const r = el.getBoundingClientRect();
+    const top = el.querySelector(".hud-top").getBoundingClientRect();
+    const panel = el.querySelector(".panel").getBoundingClientRect();
+    const portrait = r.height > r.width;
+    el.style.setProperty("--hud-b", `${Math.round(top.bottom - r.top)}px`);
+    const counters = el.querySelector(".counters").getBoundingClientRect();
+    const hudBottom = portrait ? Math.max(top.bottom, counters.bottom) : top.bottom;
+    let pad = {
+      l: 16,
+      r: 16,
+      t: portrait ? hudBottom + 12 : Math.min(hudBottom + 8, r.height * 0.22),
+      b: r.bottom - panel.top + 12,
+    };
+    // The textbook sheet sits over the scene's top-right corner. Step around it
+    // (below or to the left), whichever keeps the scene bigger.
+    const book = el.querySelector(".book").getBoundingClientRect();
+    const w = level.world(params);
+    if (w.keep && book.width > 0 && book.top < r.height / 2) {
+      const scale = (q) =>
+        Math.min(
+          (r.width - q.l - q.r) / (w.x1 - w.x0),
+          (r.height - q.t - q.b) / (w.y1 - w.y0),
+        );
+      // where the protected part would land with the plain fit
+      const s0 = scale(pad);
+      const cx = (w.x0 + w.x1) / 2 - (pad.l - pad.r) / 2 / s0;
+      const cy = (w.y0 + w.y1) / 2 + (pad.t - pad.b) / 2 / s0;
+      const right = r.left + (w.keep.x1 - cx) * s0 + r.width / 2;
+      const top = r.top + r.height / 2 - (w.keep.y1 - cy) * s0;
+      if (right > book.left && top < book.bottom) {
+        const below = { ...pad, t: Math.max(pad.t, book.bottom - r.top + 8) };
+        const beside = { ...pad, r: Math.max(pad.r, r.right - book.left + 8) };
+        pad = scale(below) >= scale(beside) ? below : beside;
+      }
+    }
+    stage.layout(r.width, r.height, pad);
+  }
+
+  function setBusy(b) {
+    busy = b;
+    el.classList.toggle("busy", b);
+    sliders.forEach((s) => s.disable(b));
+  }
+
+  function launch() {
+    if (busy || hasModal()) return;
+    setBusy(true);
+    music.duck(true);
+    const firstTry = getRun(age, n).attempts === 0;
+    stage.launch((run) => finish(run, firstTry));
+  }
+
+  function finish(run, firstTry) {
+    const seconds = (performance.now() - since) / 1000;
+    since = performance.now();
+    const success = run.outcome === "success";
+    const rec = recordAttempt(age, n, { success, seconds });
+    play(success ? "success" : "fail", { volume: 0.9 });
+    buzz(success ? [18, 60, 18] : 70);
+    music.duck(false);
+    renderCounters();
+    setTimeout(() => showReport(run, firstTry, rec.stars), success ? 500 : 250);
+  }
+
+  function showReport(run, firstTry, stars) {
+    openReport({
+      data: level.report(params, run),
+      outcome: run.outcome,
+      first: firstTry,
+      stars,
+      onAgain: () => {
+        setBusy(false);
+        stage.setup(params, values);
+      },
+      onReplay: () => stage.replay(() => showReport(run, false, stars)),
+      onNext: () => {
+        if (n < 3) go("game", { level: n + 1 });
+        else
+          openResults({
+            onMenu: () => go("menu"),
+            onAgain: () => go("game", { level: 1 }),
+          });
+      },
+    });
+  }
+
+  function retry() {
+    if (hasModal()) return;
+    values = initialValues(age, n);
+    sliders.forEach((s) => s.set(values[s.key], true));
+    setBusy(false);
+    refresh();
+  }
+
+  function pause() {
+    if (hasModal()) return;
+    stage.setPaused(true);
+    pausedAt = performance.now();
+    const m = openModal(
+      `<div class="sticky pause-box"><div class="tape"></div><h2 class="win-title">${t("game.paused")}</h2>
+        <button class="pb" data-p="resume">${icons.play}<span>${t("game.resume")}</span></button>
+        <button class="pb" data-p="restart">${icons.retry}<span>${t("game.restart")}</span></button>
+        <button class="pb" data-p="levels">${icons.book}<span>${t("game.levels")}</span></button>
+        <button class="pb" data-p="menu">${icons.back}<span>${t("game.toMenu")}</span></button></div>`,
+      {
+        onClose: () => {
+          stage.setPaused(false);
+          since += performance.now() - pausedAt;
+          pausedAt = 0;
+        },
+      },
+    );
+    m.el.addEventListener("click", (e) => {
+      const a = e.target.closest("[data-p]")?.dataset.p;
+      if (!a) return;
+      m.close();
+      if (a === "restart") go("game", { level: n });
+      if (a === "menu") go("menu");
+      if (a === "levels") go("menu", { openLevels: true });
+    });
+  }
+
+  el.addEventListener("click", (e) => {
+    const act = e.target.closest("[data-act]")?.dataset.act;
+    if (act === "launch") launch();
+    if (act === "retry") retry();
+    if (act === "pause") pause();
+    if (act === "book") el.classList.toggle("book-open");
+    if (act === "portrait") {
+      sessionStorage.setItem("portrait-ok", "1");
+      el.classList.add("portrait-ok");
+    }
+  });
+
+  function onKey(e) {
+    if (hasModal()) return;
+    const k = e.key;
+    if (k === "Escape") return pause();
+    if (busy) return;
+    if (k === " " || k === "Spacebar") {
+      e.preventDefault();
+      launch();
+    } else if (k === "ArrowRight" || k === "ArrowLeft") {
+      e.preventDefault();
+      sliders[0]?.step(k === "ArrowRight" ? 1 : -1, e.shiftKey);
+    } else if ((k === "ArrowUp" || k === "ArrowDown") && sliders[1]) {
+      e.preventDefault();
+      sliders[1].step(k === "ArrowUp" ? 1 : -1, e.shiftKey);
+    } else if (k.toLowerCase() === "r") retry();
+    else if (k.toLowerCase() === "m") setSound(!getState().sound);
+  }
+  addEventListener("keydown", onKey);
+
+  const ro = new ResizeObserver(() => layout());
+  ro.observe(el);
+  const offLang = onLang(renderText);
+  const onVis = () => {
+    if (document.hidden && !hasModal()) pause();
+  };
+  document.addEventListener("visibilitychange", onVis);
+
+  stage.onSlow((on) => {
+    el.classList.toggle("slow", on);
+    if (on) buzz(25);
+  });
+  renderText();
+  sketchAll(el);
+  layout();
+  stage.setup(params, values);
+  stage.start();
+  music.play("level");
+
+  return {
+    el,
+    destroy() {
+      stage.destroy();
+      ro.disconnect();
+      clearInterval(tick);
+      offLang();
+      removeEventListener("keydown", onKey);
+      document.removeEventListener("visibilitychange", onVis);
+    },
+  };
+}

@@ -1,0 +1,445 @@
+.game {
+  overflow: hidden;
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.hud-top {
+  position: absolute;
+  left: max(14px, env(safe-area-inset-left));
+  top: max(14px, env(safe-area-inset-top));
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  z-index: 2;
+}
+
+.icon-btn {
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  flex: none;
+  background: rgba(255, 255, 255, 0.55);
+}
+.icon-btn .icon {
+  width: 22px;
+  height: 22px;
+}
+
+.task {
+  width: clamp(240px, 26vw, 360px);
+  padding: 14px 18px 12px;
+  transform: rotate(-1.5deg);
+  animation: note-in 0.7s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+.task .tape {
+  left: 22px;
+  margin: 0;
+  width: 70px;
+  transform: rotate(-6deg);
+}
+.task-law {
+  font-size: clamp(1.3rem, 1.7vw, 1.8rem);
+  line-height: 1.05;
+}
+.task-text {
+  font-size: clamp(0.95rem, 1.05vw, 1.15rem);
+  margin-top: 4px;
+  line-height: 1.25;
+}
+
+.counters {
+  position: absolute;
+  top: max(20px, env(safe-area-inset-top));
+  right: calc(clamp(250px, 23vw, 330px) + 36px);
+  display: flex;
+  gap: 18px;
+  font-size: 1.1rem;
+  z-index: 2;
+}
+.counters b {
+  font-size: 1.6rem;
+  margin-left: 2px;
+}
+
+.book {
+  position: absolute !important;
+  right: max(14px, env(safe-area-inset-right));
+  top: max(14px, env(safe-area-inset-top));
+  width: clamp(250px, 23vw, 330px);
+  padding: 14px 18px 12px !important;
+  display: block !important;
+  background: var(--white-sheet) !important;
+  transform: rotate(1deg);
+  z-index: 2;
+  animation: note-in 0.7s cubic-bezier(0.2, 1.3, 0.4, 1) 0.1s both;
+}
+.book-head {
+  font-size: 1.5rem;
+}
+.formula {
+  text-align: center;
+  font-size: clamp(1.25rem, 1.6vw, 1.7rem);
+  margin: 4px 0 8px;
+}
+.formula i {
+  font-style: normal;
+}
+.brow {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 0;
+  border-bottom: 1px dashed rgba(52, 49, 61, 0.25);
+  font-size: clamp(0.9rem, 0.95vw, 1.05rem);
+  line-height: 1.2;
+}
+.brow b {
+  font-size: 0.92em;
+  white-space: nowrap;
+}
+.brow.c-force span,
+.brow.c-acc span {
+  font-weight: 700;
+}
+.book-note {
+  font-size: 1.15rem;
+  color: var(--graphite-soft);
+  margin-top: 6px;
+  line-height: 1.15;
+}
+
+.panel {
+  position: absolute;
+  left: 50%;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  transform: translateX(-50%) rotate(-0.6deg);
+  width: min(1000px, calc(100vw - 28px));
+  padding: 16px 20px 14px;
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  z-index: 2;
+  animation: panel-in 0.7s cubic-bezier(0.2, 1.3, 0.4, 1) 0.15s both;
+}
+.sliders {
+  flex: 1;
+  display: flex;
+  gap: 18px;
+}
+.actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex: none;
+}
+.retry {
+  font-size: 1.15rem;
+  padding: 0.55rem 0.9rem;
+}
+.launch {
+  font-size: 1.7rem;
+  padding: 0.45rem 1.3rem;
+  background: rgba(255, 255, 255, 0.35);
+}
+.book-toggle {
+  display: none;
+}
+.busy .launch,
+.busy .retry {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.ctl {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ctl.disabled {
+  opacity: 0.55;
+  pointer-events: none;
+}
+.pm {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  flex: none;
+}
+.pm .icon {
+  width: 18px;
+  height: 18px;
+}
+.ctl-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ctl-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 1.1rem;
+  white-space: nowrap;
+}
+.ctl-head b {
+  font-size: 1rem;
+}
+.track {
+  position: relative;
+  height: 30px;
+  display: block;
+}
+.track::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 14px;
+  height: 2px;
+  background: var(--graphite);
+  border-radius: 2px;
+  box-shadow: 0 1px 0 rgba(52, 49, 61, 0.3);
+}
+.track .fill {
+  position: absolute;
+  left: 0;
+  top: 12px;
+  height: 6px;
+  background: repeating-linear-gradient(-60deg, var(--force) 0 3px, transparent 3px 6px);
+  opacity: 0.8;
+  border-radius: 3px;
+}
+.track .knob {
+  position: absolute !important;
+  top: 2px;
+  width: 20px;
+  height: 26px;
+  padding: 0 !important;
+  margin-left: -10px;
+  background: var(--white-sheet) !important;
+  pointer-events: none;
+}
+.track input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.track {
+  cursor: grab;
+  touch-action: none;
+}
+.track::after {
+  content: "";
+  position: absolute;
+  inset: -10px -8px;
+}
+.track .knob {
+  transition: transform 0.15s var(--ease);
+}
+.track.grab {
+  cursor: grabbing;
+}
+.track.grab .knob {
+  transform: scale(1.15) rotate(-4deg);
+}
+
+.slow-badge {
+  position: absolute;
+  left: 50%;
+  top: 18%;
+  transform: translateX(-50%) rotate(-3deg);
+  font-size: clamp(1.8rem, 3vw, 2.8rem);
+  color: var(--force);
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+  z-index: 3;
+}
+.slow .slow-badge {
+  opacity: 0.85;
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(60px) rotate(-4deg);
+  }
+}
+
+/* Tablet portrait and narrow windows: book becomes a pull-out sheet */
+@media (max-width: 900px) {
+  .book {
+    top: auto;
+    bottom: calc(100% + 10px);
+  }
+}
+
+/* Phones (landscape): compact panel, book behind a button */
+[data-device="phone"] .task {
+  width: 230px;
+  padding: 10px 14px 8px;
+}
+[data-device="phone"] .task-text {
+  display: none;
+}
+[data-device="phone"] .counters {
+  right: 14px;
+  font-size: 0.95rem;
+}
+[data-device="phone"] .book {
+  top: 70px;
+  right: 14px;
+  width: min(300px, 46vw);
+  transform: translateX(120%) rotate(1deg);
+  transition: transform 0.35s var(--ease);
+  animation: none;
+}
+[data-device="phone"] .book-open .book {
+  transform: translateX(0) rotate(1deg);
+}
+[data-device="phone"] .book-toggle {
+  display: inline-flex;
+}
+[data-device="phone"] .panel {
+  padding: 10px 12px;
+  gap: 10px;
+}
+[data-device="phone"] .sliders {
+  gap: 10px;
+}
+[data-device="phone"] .ctl-head {
+  font-size: 0.95rem;
+}
+[data-device="phone"] .launch {
+  font-size: 1.35rem;
+  padding: 0.35rem 0.9rem;
+}
+[data-device="phone"] .retry span {
+  display: none;
+}
+[data-device="phone"] .pm {
+  width: 34px;
+  height: 34px;
+}
+
+/* Portrait: stacked layout */
+[data-orient="port"] .hud-top {
+  right: 14px;
+}
+[data-orient="port"] .task {
+  flex: 1;
+  width: auto;
+}
+[data-orient="port"] .counters {
+  top: calc(var(--hud-b, 80px) + 6px);
+  right: 18px;
+  bottom: auto;
+}
+[data-orient="port"] .panel {
+  flex-direction: column;
+  align-items: stretch;
+}
+[data-orient="port"] .sliders {
+  flex-direction: column;
+}
+[data-orient="port"] .actions {
+  justify-content: space-between;
+}
+[data-orient="port"] .launch {
+  flex: 1;
+}
+[data-orient="port"] .book {
+  top: auto;
+  bottom: 14px;
+  left: 14px;
+  right: 14px;
+  width: auto;
+  transform: translateY(130%);
+  transition: transform 0.35s var(--ease);
+  animation: none;
+  z-index: 5;
+}
+[data-orient="port"] .book-open .book {
+  transform: translateY(0) rotate(0.5deg);
+}
+[data-orient="port"] .book-toggle {
+  display: inline-flex;
+}
+
+/* Phone held upright: suggest turning it, but let the player stay */
+.rotate-hint {
+  display: none;
+}
+[data-device="phone"][data-orient="port"] .game:not(.portrait-ok) .rotate-hint {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(246, 240, 223, 0.72);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+.rotate-note {
+  width: min(300px, 86vw);
+  padding: 34px 22px 22px;
+  text-align: center;
+  transform: rotate(-2deg);
+  animation: slap-in 0.5s var(--ease) both;
+}
+.rotate-phone svg {
+  width: 64px;
+  height: 64px;
+  stroke-width: 1.4;
+  animation: turn-phone 2.4s var(--ease) infinite;
+}
+.rotate-title {
+  margin-top: 10px;
+  font-size: 1.9rem;
+  line-height: 1.1;
+  color: var(--velocity);
+}
+.rotate-sub {
+  margin: 8px 0 18px;
+  font-size: 1.05rem;
+  line-height: 1.3;
+}
+.rotate-note .pb {
+  padding: 8px 18px;
+  font-size: 1.05rem;
+}
+@keyframes turn-phone {
+  0%,
+  25% {
+    transform: rotate(0deg);
+  }
+  55%,
+  80% {
+    transform: rotate(-90deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rotate-phone svg {
+    animation: none;
+    transform: rotate(-90deg);
+  }
+}
+[data-device="phone"][data-orient="land"] .panel > .tape {
+  left: auto;
+  right: 14%;
+  margin-left: 0;
+}

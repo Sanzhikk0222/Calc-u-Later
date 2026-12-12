@@ -1,0 +1,154 @@
+:root {
+  --paper: #f6f0df;
+  --grid: rgba(139, 124, 92, 0.2);
+  --graphite: #34313d;
+  --graphite-soft: #5b5766;
+  --yellow: #fbe27a;
+  --yellow-deep: #f6d457;
+  --pink: #f6b7c1;
+  --mint: #bfe3c0;
+  --blue: #bcd3f2;
+  --lemon: #fff3a8;
+  --white-sheet: #fffdf5;
+  --force: #b0344f;
+  --velocity: #3556a8;
+  --accel: #3a7137;
+  --marker: rgba(233, 185, 73, 0.85);
+  --hand: "Caveat", "Segoe Print", cursive;
+  --print: "Neucha", "Pangolin", "Segoe Print", cursive;
+  --num: "Golos Text", system-ui, sans-serif;
+  --ease: cubic-bezier(0.22, 0.8, 0.3, 1);
+  --cell: clamp(18px, 2.2vw, 30px);
+}
+
+/* Neucha has no Kazakh letters (ә, қ, ң, ө, ұ, ү, і), so Kazakh gets a close hand-printed face */
+html[lang="kk"] {
+  --print: "Pangolin", "Segoe Print", cursive;
+}
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body {
+  font-family: var(--print);
+  color: var(--graphite);
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: var(--cell) var(--cell);
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--velocity);
+  outline-offset: 3px;
+  border-radius: 10px;
+}
+
+#app,
+#overlay {
+  position: fixed;
+  inset: 0;
+}
+
+#overlay {
+  pointer-events: none;
+  z-index: 50;
+}
+
+#overlay > * {
+  pointer-events: auto;
+}
+
+.screen {
+  position: absolute;
+  inset: 0;
+  animation: screen-in 0.45s var(--ease) both;
+}
+
+.screen.leaving {
+  animation: screen-out 0.3s ease-in both;
+  pointer-events: none;
+}
+
+.hand {
+  font-family: var(--hand);
+  font-weight: 700;
+}
+
+.num {
+  font-family: var(--num);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.marker {
+  background: linear-gradient(transparent 14%, var(--marker) 14% 86%, transparent 86%);
+  padding: 0 0.25em;
+}
+
+.c-force {
+  color: var(--force);
+}
+.c-vel {
+  color: var(--velocity);
+}
+.c-acc {
+  color: var(--accel);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+@keyframes screen-in {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+  }
+}
+
+@keyframes screen-out {
+  to {
+    opacity: 0;
+    filter: blur(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.15s !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.15s !important;
+  }
+}
