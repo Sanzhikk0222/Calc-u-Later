@@ -12,13 +12,13 @@ const BLUE = "#3556a8";
 // Newton sprite: where he stands and where his open palm is (fractions of the image)
 const SPRITE = {
   src: "img/newton.webp",
-  w: 683,
-  h: 1259,
+  w: 1432,
+  h: 2552,
   x: 455,
   foot: 990,
   height: 650,
 };
-const PALM = { fx: 0.904, fy: 0.3128 };
+const PALM = { fx: 0.904, fy: 0.313 };
 const APPLE_R = 20;
 
 const el = (tag, attrs = {}, parent) => {
@@ -385,7 +385,7 @@ export function createNewtonScene(base, tagline) {
     } else if (t < 7) {
       x = hold.x;
       y = hold.y;
-      rot = dip * 6;
+      rot = 0;
       if (t > 6.4) alpha = 1 - (t - 6.4) / 0.6;
     } else {
       scale = Math.min(1, (t - 7) / 0.8);

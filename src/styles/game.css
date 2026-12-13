@@ -256,7 +256,7 @@
 .slow-badge {
   position: absolute;
   left: 50%;
-  top: 18%;
+  top: 27%;
   transform: translateX(-50%) rotate(-3deg);
   font-size: clamp(1.8rem, 3vw, 2.8rem);
   color: var(--force);
@@ -457,4 +457,182 @@
 }
 [data-device="phone"][data-orient="land"] .sliders:has(> .ctl:nth-child(3)) .pm {
   display: none;
+}
+
+/* Chapter and level line above the task */
+.task-chap {
+  font-size: 0.85rem;
+  letter-spacing: 0.03em;
+  color: var(--graphite-soft);
+}
+
+/* Live graph in the margin */
+.graph {
+  position: absolute !important;
+  display: block !important;
+  top: max(16px, env(safe-area-inset-top));
+  left: calc(
+    max(14px, env(safe-area-inset-left)) + 66px + clamp(240px, 26vw, 360px) + 20px
+  );
+  width: clamp(200px, 21vw, 300px);
+  height: clamp(104px, 11vw, 132px);
+  padding: 5px 10px 4px !important;
+  transform: rotate(0.8deg);
+  animation: note-in 0.7s 0.15s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+  z-index: 2;
+}
+.g-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 1.1rem;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.g-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.live {
+  font-family: var(--print);
+  font-size: 0.72rem;
+  color: var(--force);
+  opacity: 0.35;
+  margin-left: 6px;
+}
+.busy .live {
+  opacity: 1;
+  animation: live-blink 1s steps(2) infinite;
+}
+.graph canvas {
+  display: block;
+  width: 100%;
+  height: calc(100% - 16px);
+}
+@keyframes live-blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+/* Narrower screens: the graph sits under the task */
+@media (max-width: 1100px) {
+  .graph {
+    top: calc(var(--hud-b, 120px) + 12px);
+    left: max(14px, env(safe-area-inset-left));
+    width: clamp(190px, 26vw, 260px);
+    height: 104px;
+  }
+}
+
+/* Stop-frame badge */
+.freeze-badge {
+  position: absolute;
+  left: 50%;
+  top: 22%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 14px 4px 10px;
+  border: 2px solid var(--force);
+  border-radius: 4px 7px 5px 6px;
+  background: #fff7c2;
+  color: var(--force);
+  font-size: clamp(1.4rem, 2.2vw, 1.9rem);
+  transform: translateX(-50%) rotate(-2deg) scale(0.8);
+  opacity: 0;
+  transition:
+    opacity 0.2s,
+    transform 0.25s var(--ease);
+  pointer-events: none;
+  z-index: 3;
+}
+.freeze-badge .bars {
+  width: 12px;
+  height: 18px;
+  border-left: 4px solid var(--force);
+  border-right: 4px solid var(--force);
+}
+.frozen .freeze-badge {
+  opacity: 1;
+  transform: translateX(-50%) rotate(-2deg) scale(1);
+}
+.frozen .slow-badge {
+  opacity: 0;
+}
+
+/* Choice buttons (surface, projectile...) */
+.choice .ctl-body {
+  gap: 6px;
+}
+.chips {
+  display: flex;
+  gap: 10px;
+}
+.chip {
+  font-size: 1rem;
+  padding: 0.28em 0.7em;
+  white-space: nowrap;
+}
+.chip.on {
+  font-weight: 700;
+}
+.ctl-count-3 .ctl-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+[data-device="phone"] .chip {
+  font-size: 0.9rem;
+  padding: 0.22em 0.5em;
+  min-height: 34px;
+}
+[data-device="phone"] .chips {
+  gap: 6px;
+}
+
+/* Phones and upright screens: the graph comes out together with the textbook */
+[data-device="phone"] .graph,
+[data-orient="port"] .graph {
+  top: calc(var(--hud-b, 80px) + 8px);
+  left: 14px;
+  width: min(250px, 42vw);
+  height: 100px;
+  transform: translateX(-130%);
+  transition: transform 0.35s var(--ease);
+  animation: none;
+}
+[data-device="phone"] .book-open .graph,
+[data-orient="port"] .book-open .graph {
+  transform: translateX(0) rotate(0.8deg);
+}
+[data-orient="port"] .graph {
+  top: calc(var(--hud-b, 80px) + 44px);
+}
+
+/* Three controls: a wider panel and leaner buttons */
+.ctl-count-3 .panel {
+  width: min(1240px, calc(100vw - 28px));
+}
+.ctl-count-3 .sliders {
+  gap: 12px;
+}
+.ctl-count-3 .retry span {
+  display: none;
+}
+.ctl-count-3 .pm {
+  width: 32px;
+  height: 32px;
+}
+.ctl-count-3 .chip {
+  padding: 0.25em 0.5em;
+}
+.ctl.choice {
+  flex: 0 0 auto;
+}
+[data-device="phone"] .ctl-count-3 .chip {
+  font-size: 0.8rem;
+  padding: 0.15em 0.4em;
+}
+[data-device="phone"] .ctl-count-3 .chips {
+  gap: 4px;
 }

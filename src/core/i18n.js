@@ -12,9 +12,20 @@ function lookup(dict, key) {
   return key.split(".").reduce((o, k) => (o == null ? o : o[k]), dict);
 }
 
+// Each level brings its own texts; they live under lv.<id> in every language.
+export function addLevelTexts(id, text) {
+  for (const lang of Object.keys(dicts)) {
+    dicts[lang].lv ??= {};
+    dicts[lang].lv[id] = text[lang] ?? text.ru;
+  }
+}
+
+// Shorthand for one level's keys: const L = levelT("1-1"); L("task").
+export const levelT = (id) => (key, vars) => t(`lv.${id}.${key}`, vars);
+
 // t("a.b", { x: 1 }) with {x} placeholders; falls back to Russian.
 export function t(key, vars) {
-  let s = lookup(dicts[getLang()], key) ?? lookup(ru, key) ?? key;
+  let s = lookup(dicts[getLang()], key) ?? lookup(dicts.ru, key) ?? key;
   if (typeof s === "string" && vars) {
     s = s.replace(/\{(\w+)\}/g, (_, k) => (k in vars ? vars[k] : `{${k}}`));
   }

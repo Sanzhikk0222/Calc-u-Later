@@ -5,7 +5,10 @@ import { fmt } from "../core/i18n.js";
 
 // Pencil slider with − / + buttons. Calls onInput(value) on every step.
 export function createSlider(ctl, label, unitText, value, onInput) {
-  const digits = ctl.step < 1 ? (ctl.step < 0.1 ? 2 : 1) : 0;
+  // `show` scales the label only, e.g. meters stored, centimeters shown
+  const show = ctl.show ?? 1;
+  const shownStep = ctl.step * show;
+  const digits = shownStep < 1 - 1e-9 ? (shownStep < 0.1 - 1e-9 ? 2 : 1) : 0;
   const el = document.createElement("div");
   el.className = "ctl";
   el.innerHTML = `
@@ -27,7 +30,7 @@ export function createSlider(ctl, label, unitText, value, onInput) {
     const k = (current - ctl.min) / (ctl.max - ctl.min);
     fill.style.width = `${k * 100}%`;
     knob.style.left = `${k * 100}%`;
-    val.textContent = `${fmt(current, digits)} ${unitText}`;
+    val.textContent = `${fmt(current * show, digits)} ${unitText}`;
     input.value = current;
   };
 

@@ -3,33 +3,32 @@ import { icons } from "../ui/icons.js";
 import { t } from "../core/i18n.js";
 import { getState, getRun, resetRuns } from "../core/store.js";
 import { play, music } from "../core/sound.js";
-
-const ROMAN = ["I", "II", "III"];
+import { LEVELS, ROMAN } from "../levels/index.js";
 const clock = (s) =>
   `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
 
 export function openResults({ onMenu, onAgain }) {
   const age = getState().age;
-  const runs = [1, 2, 3].map((n) => getRun(age, n));
+  const runs = LEVELS.map((lv) => getRun(age, lv.n));
+  const name = (i) =>
+    `${ROMAN[LEVELS[i].chapter - 1]}.${LEVELS[i].index} ${t(`lv.${LEVELS[i].id}.title`)}`;
   const score = (r) => r.attempts + r.time / 60;
-  const order = [0, 1, 2]
+  const order = runs
+    .map((_, i) => i)
     .filter((i) => runs[i].done)
     .sort((a, b) => score(runs[a]) - score(runs[b]));
   const easy = order[0];
   const hard = order[order.length - 1];
   const rows = runs
     .map(
-      (
-        r,
-        i,
-      ) => `<tr><td><b>${ROMAN[i]}</b>${t("menu.lawShort")[i]}</td><td>${r.attempts}</td>
+      (r, i) => `<tr><td>${name(i)}</td><td>${r.attempts}</td>
         <td class="num">${clock(r.time)}</td><td>${[0, 1, 2].map((k) => icons.star(k < r.stars)).join("")}</td></tr>`,
     )
     .join("");
   const notes =
     order.length > 1
-      ? `<div class="notes"><div class="sticky">${t("results.easiest")}<br><b>${t("results.law", { n: ROMAN[easy] })}</b></div>
-         <div class="sticky">${t("results.hardest")}<br><b>${t("results.law", { n: ROMAN[hard] })}</b></div></div>`
+      ? `<div class="notes"><div class="sticky">${t("results.easiest")}<br><b>${name(easy)}</b></div>
+         <div class="sticky">${t("results.hardest")}<br><b>${name(hard)}</b></div></div>`
       : "";
   const passed = runs.every((r) => r.done);
   const left = runs.filter((r) => !r.done).length;

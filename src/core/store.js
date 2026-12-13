@@ -9,8 +9,9 @@ const defaults = () => ({
   device: null,
   sound: true,
   music: true,
-  // runs[age][level] = { attempts, time, stars, done }
+  // runs[age][level] = { attempts, time, stars, done }, levels 1..6 (chapter = ceil(level/2))
   runs: {},
+  runsVersion: 2,
 });
 
 function sanitize(raw) {
@@ -21,12 +22,13 @@ function sanitize(raw) {
   if (DEVICES.includes(raw.device)) d.device = raw.device;
   if (typeof raw.sound === "boolean") d.sound = raw.sound;
   if (typeof raw.music === "boolean") d.music = raw.music;
-  if (raw.runs && typeof raw.runs === "object") {
+  // progress from the three-level version doesn't map onto the chapters
+  if (raw.runs && typeof raw.runs === "object" && raw.runsVersion === 2) {
     for (const age of AGES) {
       const src = raw.runs[age];
       if (!src || typeof src !== "object") continue;
       d.runs[age] = {};
-      for (const lv of ["1", "2", "3"]) {
+      for (const lv of ["1", "2", "3", "4", "5", "6"]) {
         const r = src[lv];
         if (!r || typeof r !== "object") continue;
         const n = (x, max) => (Number.isFinite(x) && x >= 0 && x <= max ? x : 0);
@@ -35,6 +37,7 @@ function sanitize(raw) {
           time: n(r.time, 360000),
           stars: Math.round(n(r.stars, 3)),
           done: r.done === true,
+          missed: r.missed === true,
         };
       }
     }
@@ -72,7 +75,15 @@ export function setPref(key, value) {
 export const onChange = (fn) => (listeners.add(fn), () => listeners.delete(fn));
 
 export function getRun(age, level) {
-  return state.runs[age]?.[level] ?? { attempts: 0, time: 0, stars: 0, done: false };
+  return (
+    state.runs[age]?.[level] ?? {
+      attempts: 0,
+      time: 0,
+      stars: 0,
+      done: false,
+      missed: false,
+    }
+  );
 }
 
 export function recordAttempt(age, level, { success, seconds }) {
@@ -84,7 +95,13 @@ export function recordAttempt(age, level, { success, seconds }) {
     const earned = attempts <= 2 ? 3 : attempts <= 4 ? 2 : 1;
     stars = Math.max(stars, earned);
   }
-  const run = { attempts, time, stars, done: prev.done || success };
+  const run = {
+    attempts,
+    time,
+    stars,
+    done: prev.done || success,
+    missed: prev.missed || !success,
+  };
   state = {
     ...state,
     runs: { ...state.runs, [age]: { ...state.runs[age], [level]: run } },

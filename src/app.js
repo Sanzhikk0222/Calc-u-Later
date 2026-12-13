@@ -23,7 +23,5 @@ export async function go(name, props = {}) {
   }
   current = mod.mount(root, { go, ...props });
   busy = false;
-  if (name === "menu" && props.openLevels) {
-    current.el.querySelector('[data-act="play"]')?.click();
-  }
+  if (name === "menu" && props.openChapter) current.openChapter?.(props.openChapter);
 }

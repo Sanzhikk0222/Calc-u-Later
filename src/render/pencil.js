@@ -16,8 +16,8 @@ const VARIANTS = 3;
 
 // Hand-drawn canvas renderer. World units are meters, y points up.
 export function createPencil(canvas) {
-  const ctx = canvas.getContext("2d");
-  const rc = rough.canvas(canvas);
+  let ctx = canvas.getContext("2d");
+  let rc = rough.canvas(canvas);
   const gen = rc.generator;
   const cache = new Map();
   const view = {
@@ -151,6 +151,36 @@ export function createPencil(canvas) {
     ctx.restore();
   }
 
+  // Scenery that doesn't move is drawn once per wobble variant into its own canvas
+  // and then copied each frame; while the camera zooms it is drawn directly.
+  const layers = new Map();
+  // a font that arrives later (e.g. Kazakh letters) must not stay baked in as a fallback
+  document.fonts?.addEventListener?.("loadingdone", () => layers.clear());
+  function layer(key, draw) {
+    if (view.zoom !== 1 || view.shakeX || view.shakeY) return draw();
+    const sig = [view.w, view.h, view.dpr, view.scale, view.cx, view.cy].join("|");
+    const id = `${key}|${boil}`;
+    let l = layers.get(id);
+    if (!l || l.sig !== sig) {
+      const c = l?.canvas ?? document.createElement("canvas");
+      c.width = canvas.width;
+      c.height = canvas.height;
+      const keep = [ctx, rc];
+      ctx = c.getContext("2d");
+      rc = rough.canvas(c);
+      ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+      ctx.clearRect(0, 0, view.w, view.h);
+      draw();
+      [ctx, rc] = keep;
+      l = { canvas: c, sig };
+      layers.set(id, l);
+    }
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(l.canvas, 0, 0);
+    ctx.restore();
+  }
+
   function vignette(strength) {
     if (strength <= 0) return;
     const g = ctx.createRadialGradient(
@@ -168,8 +198,12 @@ export function createPencil(canvas) {
   }
 
   return {
-    ctx,
-    rc,
+    get ctx() {
+      return ctx;
+    },
+    get rc() {
+      return rc;
+    },
     gen,
     view,
     resize,
@@ -180,6 +214,7 @@ export function createPencil(canvas) {
     text,
     arrow,
     dashed,
+    layer,
     vignette,
     sx,
     sy,

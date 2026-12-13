@@ -2,6 +2,12 @@ import { sketchAll } from "./sketch.js";
 import { play } from "../core/sound.js";
 
 const overlay = () => document.getElementById("overlay");
+// Move focus into a window only for keyboard players, so taps don't leave a focus frame.
+let keyboardUser = false;
+addEventListener("keydown", (e) =>
+  e.key === "Tab" || e.key === "Enter" ? (keyboardUser = true) : null,
+);
+addEventListener("pointerdown", () => (keyboardUser = false));
 const stack = [];
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 export const wait = (ms) => new Promise((r) => setTimeout(r, reduce.matches ? 0 : ms));
@@ -17,9 +23,10 @@ export function openModal(html, { className = "", onClose, dismissible = true } 
   sketchAll(box);
   play("ui-open", { volume: 0.7 });
   const prevFocus = document.activeElement;
-  requestAnimationFrame(() =>
-    box.querySelector("button")?.focus({ preventScroll: true }),
-  );
+  if (keyboardUser)
+    requestAnimationFrame(() =>
+      box.querySelector("button")?.focus({ preventScroll: true }),
+    );
 
   let closing = false;
   async function close(result) {

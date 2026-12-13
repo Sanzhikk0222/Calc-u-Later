@@ -1,30 +1,35 @@
 import { t, unit, onLang } from "../core/i18n.js";
 import { getState, getRun, recordAttempt } from "../core/store.js";
 import { music, play, setSound } from "../core/sound.js";
-import { PROFILES, initialValues, buildParams } from "../physics/profiles.js";
 import { buzz } from "../core/device.js";
 import { createStage } from "../render/stage.js";
 import { createSlider } from "../ui/slider.js";
+import { createChoice } from "../ui/choice.js";
+import { createGraph } from "../ui/graph.js";
+import { openHelper } from "../ui/helper.js";
 import { sketchAll } from "../ui/sketch.js";
 import { icons } from "../ui/icons.js";
 import { openModal, hasModal } from "../ui/modal.js";
 import { openReport } from "../modals/report.js";
 import { openResults } from "../modals/results.js";
-import level1 from "../levels/level1.js";
-import level2 from "../levels/level2.js";
-import level3 from "../levels/level3.js";
-
-const LEVELS = { 1: level1, 2: level2, 3: level3 };
-const UNITS = { N: "N", kg: "kg", m: "m", deg: "deg" };
+import {
+  LEVELS,
+  ROMAN,
+  level as levelAt,
+  initialValues,
+  buildParams,
+  DISPLAY,
+} from "../levels/index.js";
 
 export function mount(root, { go, level: n = 1 }) {
   const age = getState().age;
-  const profile = PROFILES[age];
-  const level = LEVELS[n];
-  level.preview = profile.preview;
-  const controlsDef = profile.levels[n].controls;
-  let values = initialValues(age, n);
-  let params = buildParams(age, n, values);
+  const level = levelAt(n);
+  const display = DISPLAY[age];
+  const L = (key, vars) => t(`lv.${level.id}.${key}`, vars);
+  const controlsDef = level.profiles[age].controls;
+  let values = initialValues(level, age);
+  let params = buildParams(level, age, values);
+  let pred = null;
   let busy = false;
   let since = performance.now();
   let pausedAt = 0;
@@ -32,14 +37,16 @@ export function mount(root, { go, level: n = 1 }) {
   const el = document.createElement("div");
   el.className = "screen game";
   el.innerHTML = `
-    <canvas class="scene" aria-label="${t(`l${n}.law`)}"></canvas>
+    <canvas class="scene" aria-label="${L("title")}"></canvas>
     <div class="hud-top">
       <button class="pb icon-btn" data-act="pause" data-r="10" aria-label="${t("game.paused")}">${icons.pause}</button>
-      <div class="sticky task"><div class="tape"></div><div class="task-law hand"></div><div class="task-text"></div></div>
+      <div class="sticky task"><div class="tape"></div><div class="task-chap"></div><div class="task-law hand"></div><div class="task-text"></div></div>
     </div>
     <div class="counters"><span><span data-t="game.attempt"></span> <b class="hand att"></b></span><span><span data-t="game.time"></span> <b class="hand clock"></b></span></div>
     <div class="sheet book" data-r="4"><div class="book-head hand"></div><div class="formula"></div><div class="rows"></div><div class="book-note hand"></div></div>
+    <div class="sheet graph" data-r="4"><div class="g-head hand"><span class="g-title"></span><span class="live">● live</span></div><canvas></canvas></div>
     <div class="slow-badge hand" data-t="game.slow"></div>
+    <div class="freeze-badge hand"><span class="bars"></span><span data-t="game.freeze"></span></div>
     <div class="sticky blue curl panel"><div class="tape"></div>
       <div class="sliders"></div>
       <div class="actions">
@@ -58,36 +65,47 @@ export function mount(root, { go, level: n = 1 }) {
     </div>`;
   root.append(el);
   el.querySelector(".book").classList.add("pb");
+  el.querySelector(".graph").classList.add("pb");
   if (sessionStorage.getItem("portrait-ok")) el.classList.add("portrait-ok");
 
   const canvas = el.querySelector("canvas");
-  const stage = createStage(canvas, level);
+  const stage = createStage(canvas, level, display);
+  const graph = createGraph(el.querySelector(".graph canvas"));
+  const optionText = (o) => L(`opts.${o.label}`);
   const sliders = controlsDef.map((c) => {
-    const key = c.key === "F" ? level.paramKey.F : c.key;
-    const s = createSlider(
-      c,
-      t(`game.params.${key}`),
-      unit(UNITS[c.unit]),
-      values[c.key],
-      (v) => {
-        values = { ...values, [c.key]: v };
-        refresh();
-      },
-    );
+    const onInput = (v) => {
+      values = { ...values, [c.key]: v };
+      refresh();
+    };
+    const s = c.options
+      ? createChoice(c, L(`params.${c.key}`), optionText, values[c.key], onInput)
+      : createSlider(c, L(`params.${c.key}`), unit(c.unit), values[c.key], onInput);
     s.key = c.key;
-    s.labelKey = key;
+    s.el.dataset.key = c.key;
+    s.def = c;
     el.querySelector(".sliders").append(s.el);
     return s;
   });
+  el.classList.add(`ctl-count-${sliders.length}`);
 
   function refresh() {
-    params = buildParams(age, n, values);
-    if (!busy) stage.setup(params, values);
+    params = buildParams(level, age, values);
+    pred = level.sim(params);
+    if (!busy) {
+      stage.setup(params, values, pred);
+      drawGraph(null, 0);
+    }
     renderBook();
   }
 
+  function drawGraph(run, simT) {
+    const spec = level.graph(params, pred, run, simT);
+    el.querySelector(".g-title").textContent = spec.title ?? "";
+    graph.draw(spec);
+  }
+
   function renderBook() {
-    const b = level.book(params, profile.display);
+    const b = level.book(params, display);
     el.querySelector(".book-head").textContent = t("game.textbook");
     el.querySelector(".formula").innerHTML = b.formula;
     el.querySelector(".rows").innerHTML = b.rows
@@ -101,9 +119,21 @@ export function mount(root, { go, level: n = 1 }) {
 
   function renderText() {
     el.querySelectorAll("[data-t]").forEach((x) => (x.textContent = t(x.dataset.t)));
-    el.querySelector(".task-law").textContent = t(`l${n}.law`);
-    el.querySelector(".task-text").textContent = t(`l${n}.task`);
-    sliders.forEach((s) => s.setLabel(t(`game.params.${s.labelKey}`)));
+    el.querySelector(".task-chap").textContent = t("game.chapterLevel", {
+      c: ROMAN[level.chapter - 1],
+      l: level.index,
+    });
+    el.querySelector(".task-law").textContent = L("title");
+    el.querySelector(".task-text").textContent = L(
+      display === "words" ? "taskKids" : "task",
+    );
+    sliders.forEach((s) => {
+      s.setLabel(L(`params.${s.key}`));
+      s.setUnit?.(unit(s.def.unit));
+      s.setOptions?.(optionText);
+    });
+    graph.invalidate();
+    drawGraph(stage.run, 0);
     renderBook();
     renderCounters();
   }
@@ -156,6 +186,8 @@ export function mount(root, { go, level: n = 1 }) {
       }
     }
     stage.layout(r.width, r.height, pad);
+    graph.invalidate();
+    drawGraph(busy ? stage.run : null, busy ? 1e9 : 0);
   }
 
   function setBusy(b) {
@@ -176,12 +208,36 @@ export function mount(root, { go, level: n = 1 }) {
     const seconds = (performance.now() - since) / 1000;
     since = performance.now();
     const success = run.outcome === "success";
+    el.classList.remove("slow", "frozen");
+    const firstMiss = !success && !getRun(age, n).missed;
     const rec = recordAttempt(age, n, { success, seconds });
     play(success ? "success" : "fail", { volume: 0.9 });
     buzz(success ? [18, 60, 18] : 70);
     music.duck(false);
     renderCounters();
+    // kids get Newton himself after the first miss on a level
+    if (firstMiss && age === "kids" && level.hint) {
+      setTimeout(() => showHelper(run, firstTry, rec.stars), 450);
+      return;
+    }
     setTimeout(() => showReport(run, firstTry, rec.stars), success ? 500 : 250);
+  }
+
+  function showHelper(run, firstTry, stars) {
+    openHelper({
+      hint: level.hint(params, run),
+      targets: (keys) =>
+        sliders
+          .filter((s) => keys.includes(s.key))
+          .map((s) => s.el.querySelector(".chips") ?? s.el),
+      onRetry: () => {
+        setBusy(false);
+        stage.setup(params, values, pred);
+        drawGraph(null, 0);
+        renderBook();
+      },
+      onReport: () => showReport(run, firstTry, stars),
+    });
   }
 
   function showReport(run, firstTry, stars) {
@@ -192,11 +248,13 @@ export function mount(root, { go, level: n = 1 }) {
       stars,
       onAgain: () => {
         setBusy(false);
-        stage.setup(params, values);
+        stage.setup(params, values, pred);
+        drawGraph(null, 0);
+        renderBook();
       },
       onReplay: () => stage.replay(() => showReport(run, false, stars)),
       onNext: () => {
-        if (n < 3) go("game", { level: n + 1 });
+        if (n < LEVELS.length) go("game", { level: n + 1 });
         else
           openResults({
             onMenu: () => go("menu"),
@@ -208,7 +266,7 @@ export function mount(root, { go, level: n = 1 }) {
 
   function retry() {
     if (hasModal()) return;
-    values = initialValues(age, n);
+    values = initialValues(level, age);
     sliders.forEach((s) => s.set(values[s.key], true));
     setBusy(false);
     refresh();
@@ -238,12 +296,21 @@ export function mount(root, { go, level: n = 1 }) {
       m.close();
       if (a === "restart") go("game", { level: n });
       if (a === "menu") go("menu");
-      if (a === "levels") go("menu", { openLevels: true });
+      if (a === "levels") go("menu", { openChapter: level.chapter });
     });
   }
 
   el.addEventListener("click", (e) => {
     const act = e.target.closest("[data-act]")?.dataset.act;
+    // the textbook slides over the scene on small screens: a tap on it or the scene puts it away
+    if (
+      !act &&
+      el.classList.contains("book-open") &&
+      e.target.closest(".book, .graph, canvas")
+    ) {
+      el.classList.remove("book-open");
+      return;
+    }
     if (act === "launch") launch();
     if (act === "retry") retry();
     if (act === "pause") pause();
@@ -285,10 +352,16 @@ export function mount(root, { go, level: n = 1 }) {
     el.classList.toggle("slow", on);
     if (on) buzz(25);
   });
+  stage.onFreeze((on) => el.classList.toggle("frozen", on));
+  let graphTick = 0;
+  stage.onFrame((mode, simT, run) => {
+    if (mode === "setup" || ++graphTick % 3) return;
+    drawGraph(run, simT);
+  });
   renderText();
   sketchAll(el);
+  refresh();
   layout();
-  stage.setup(params, values);
   stage.start();
   music.play("level");
 

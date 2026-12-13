@@ -7,7 +7,7 @@ import { play } from "../core/sound.js";
 const NS = "http://www.w3.org/2000/svg";
 
 // Ruler with the success zone and a red mark where the player's value was.
-function zoneBar({ lo, hi, you, min, max, unit }) {
+function zoneBar({ lo, hi, you, min, max, unit, digits = 0 }) {
   const svg = document.createElementNS(NS, "svg");
   svg.setAttribute("viewBox", "0 0 400 64");
   const rc = rough.svg(svg);
@@ -51,11 +51,11 @@ function zoneBar({ lo, hi, you, min, max, unit }) {
     label(
       (X(lo) + X(hi)) / 2,
       18,
-      `${t("report.zone")} ${fmt(lo, 0)}–${fmt(hi, 0)} ${unit}`,
+      `${t("report.zone")} ${fmt(lo, digits)}–${fmt(hi, digits)} ${unit}`,
       "#3a7137",
     );
   }
-  label(X(you), 62 + 2, `${t("report.you")}: ${fmt(you, 0)} ${unit}`, "#b0344f");
+  label(X(you), 62 + 2, `${t("report.you")}: ${fmt(you, digits)} ${unit}`, "#b0344f");
   return svg;
 }
 

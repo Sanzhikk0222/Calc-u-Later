@@ -4,7 +4,7 @@ import { setSound, setMusic, music, play } from "../core/sound.js";
 import { sketchAll, ringSvg, checkboxSvg } from "../ui/sketch.js";
 import { icons } from "../ui/icons.js";
 import { evaporate, condense, hasModal } from "../ui/modal.js";
-import { openLevels } from "../modals/levels.js";
+import { openChapters, openChapter } from "../modals/chapters.js";
 import { openLaws } from "../modals/laws.js";
 import { openControls } from "../modals/controls.js";
 import { openDevice } from "../modals/device.js";
@@ -69,7 +69,9 @@ export function mount(root, { go }) {
     ["I", "II", "III"].forEach((n, i) => {
       const span = document.createElement("span");
       span.className = "law-chk";
-      span.append(checkboxSvg(getRun(s.age, i + 1).done));
+      // a chapter is ticked once both of its levels are passed
+      const chapterDone = [2 * i + 1, 2 * i + 2].every((lv) => getRun(s.age, lv).done);
+      span.append(checkboxSvg(chapterDone));
       span.insertAdjacentHTML(
         "beforeend",
         `<b class="hand">${n}</b>${t("menu.lawShort")[i]}`,
@@ -87,7 +89,7 @@ export function mount(root, { go }) {
   }
 
   const actions = {
-    play: () => openFromMenu((back) => openLevels({ go, onClose: back })),
+    play: () => openFromMenu((back) => openChapters({ go, onClose: back })),
     laws: () => openFromMenu((back) => openLaws({ onClose: back })),
     controls: () => openFromMenu((back) => openControls({ onClose: back })),
     sound: () => (setSound(!getState().sound), renderText()),
@@ -131,6 +133,7 @@ export function mount(root, { go }) {
 
   return {
     el,
+    openChapter: (c) => openFromMenu((back) => openChapter(c, { go, onClose: back })),
     destroy() {
       removeEventListener("keydown", onKey);
       offLang();

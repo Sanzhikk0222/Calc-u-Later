@@ -116,7 +116,11 @@ button.pb.on {
 
 .ring {
   position: absolute;
-  inset: -18% -8%;
+  /* explicit size: an absolutely placed svg keeps its 2:1 ratio and ignores bottom/right */
+  left: -8%;
+  top: -18%;
+  width: 116%;
+  height: 136%;
   pointer-events: none;
   overflow: visible;
   z-index: 3;
@@ -127,4 +131,9 @@ button.pb.on {
   font-size: 0.8em;
   opacity: 0.7;
   margin-left: auto;
+}
+
+/* .pb's light wash must not make paper sheets see-through */
+.sheet.pb {
+  background: var(--white-sheet);
 }

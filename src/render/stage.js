@@ -3,10 +3,11 @@ import { createFx } from "./fx.js";
 import * as sound from "../core/sound.js";
 
 const SLOW = 0.16;
+const FREEZE_HOLD = 1.6;
 
 // Runs one level scene: idle preview while the player tunes values, then playback of a
 // precomputed simulation with slow motion and camera push-in around the key moment.
-export function createStage(canvas, level) {
+export function createStage(canvas, level, display = "numbers") {
   const pencil = createPencil(canvas);
   const fx = createFx(pencil);
   let params = null;
@@ -25,7 +26,10 @@ export function createStage(canvas, level) {
   let paused = false;
   let pad = { l: 20, r: 20, t: 20, b: 20 };
   let slowShown = false;
-  const listeners = { slow: null };
+  let pred = null;
+  let frozen = 0;
+  let froze = false;
+  const listeners = { slow: null, freeze: null, frame: null };
 
   function layout(w, h, padding) {
     pad = padding;
@@ -41,9 +45,12 @@ export function createStage(canvas, level) {
   }
   let base = { cx: 0, cy: 0 };
 
-  function setup(p, v) {
+  function setup(p, v, forecast = null) {
     params = p;
     values = v;
+    pred = forecast;
+    frozen = 0;
+    froze = false;
     mode = "setup";
     run = null;
     fx.clear();
@@ -61,6 +68,8 @@ export function createStage(canvas, level) {
     mode = "run";
     onEnd = done;
     slowShown = false;
+    froze = false;
+    frozen = 0;
     fx.clear();
     level.onStart?.(run, sound);
   }
@@ -73,9 +82,24 @@ export function createStage(canvas, level) {
     wall += dt;
     update(dt);
     draw();
+    listeners.frame?.(mode, simT, run);
   }
 
   function update(dt) {
+    // stop-frame: the picture holds still with the forces drawn on it
+    if (frozen > 0) {
+      frozen -= dt;
+      if (frozen <= 0) listeners.freeze?.(false);
+      return;
+    }
+    if (mode === "run" && run.freezeAt != null && !froze && simT >= run.freezeAt) {
+      froze = true;
+      frozen = FREEZE_HOLD;
+      simT = run.freezeAt;
+      sound.play("ui-page", { volume: 0.8 });
+      listeners.freeze?.(true);
+      return;
+    }
     if (mode === "run" || mode === "end") {
       const bad = run.outcome !== "success";
       const nearKey = bad && simT > run.keyTime - 0.3 && simT < run.keyTime + 0.7;
@@ -123,8 +147,11 @@ export function createStage(canvas, level) {
     v.shakeY = shake ? (Math.random() - 0.5) * 10 * shake : 0;
     if (!params) return;
     level.drawStatic(pencil, params, st, run);
-    if (mode === "setup") level.drawIdle(pencil, params, values, wall);
-    else level.drawFrame(pencil, params, st, run, simT, fx);
+    if (mode === "setup") level.drawIdle(pencil, params, values, wall, pred, display);
+    else {
+      level.drawFrame(pencil, params, st, run, simT, fx, frozen > 0);
+      if (frozen > 0) level.forces?.(pencil, params, st);
+    }
     fx.draw();
     pencil.vignette(Math.max(0, (1 - rate) / (1 - SLOW)));
   }
@@ -146,6 +173,8 @@ export function createStage(canvas, level) {
     mode = "run";
     onEnd = done;
     slowShown = false;
+    froze = false;
+    frozen = 0;
     fx.clear();
     level.onStart?.(run, sound);
   }
@@ -165,6 +194,8 @@ export function createStage(canvas, level) {
     destroy,
     setPaused,
     onSlow: (fn) => (listeners.slow = fn),
+    onFreeze: (fn) => (listeners.freeze = fn),
+    onFrame: (fn) => (listeners.frame = fn),
     get mode() {
       return mode;
     },
