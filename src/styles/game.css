@@ -636,3 +636,125 @@
 [data-device="phone"] .ctl-count-3 .chips {
   gap: 4px;
 }
+
+/* Newton at the edge of the level, under the task note */
+.coach {
+  --coach: clamp(84px, 17vh, 140px);
+  position: absolute;
+  left: 0;
+  top: calc(var(--hud-b, 80px) + 4px);
+  z-index: 4;
+  pointer-events: none;
+}
+.coach-face {
+  display: block;
+  width: var(--coach);
+  aspect-ratio: 716 / 700;
+  margin-left: calc(var(--coach) * -0.1);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+  animation: coach-in 0.8s 0.35s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+.coach-face img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 100%;
+  filter: drop-shadow(3px 6px 8px rgba(60, 40, 0, 0.25));
+  animation: coach-breathe 4.2s ease-in-out infinite;
+  user-select: none;
+  -webkit-mask-image: linear-gradient(#000 78%, transparent);
+  mask-image: linear-gradient(#000 78%, transparent);
+}
+.coach.talking .coach-face img {
+  animation:
+    coach-nod 0.6s ease-in-out,
+    coach-breathe 4.2s 0.6s ease-in-out infinite;
+}
+.coach-say {
+  position: absolute;
+  left: calc(var(--coach) * 0.86);
+  top: calc(var(--coach) * 0.1);
+  width: max-content;
+  max-width: min(340px, 38vw);
+  padding: 10px 15px 11px;
+  font-size: 1.05rem;
+  line-height: 1.3;
+  background: #fffdf5;
+  opacity: 0;
+  transform: scale(0.5);
+  transform-origin: 0% 30%;
+  transition:
+    opacity 0.2s ease,
+    transform 0.4s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+.coach-say::after {
+  content: "";
+  position: absolute;
+  left: -12px;
+  top: 16px;
+  width: 14px;
+  height: 16px;
+  background: #fffdf5;
+  border-top: 1.8px solid var(--graphite);
+  border-bottom: 1.8px solid var(--graphite);
+  clip-path: polygon(0 50%, 100% 0, 100% 100%);
+}
+.coach-say b {
+  color: var(--force);
+}
+.coach.talking .coach-say {
+  opacity: 1;
+  transform: none;
+}
+[data-device="phone"] .coach {
+  --coach: clamp(56px, 19vh, 80px);
+}
+[data-device="phone"] .coach-say {
+  font-size: 0.86rem;
+  max-width: min(300px, 46vw);
+  padding: 7px 11px 8px;
+}
+[data-orient="port"] .coach {
+  --coach: clamp(70px, 10vh, 104px);
+  left: auto;
+  right: 0;
+  top: calc(var(--hud-b, 80px) + 40px);
+}
+[data-orient="port"] .coach-face {
+  margin: 0 calc(var(--coach) * -0.1) 0 0;
+  transform: scaleX(-1);
+}
+[data-orient="port"] .coach-say {
+  left: auto;
+  right: calc(var(--coach) * 0.84);
+  max-width: min(300px, 66vw);
+  transform-origin: 100% 30%;
+}
+[data-orient="port"] .coach-say::after {
+  left: auto;
+  right: -12px;
+  clip-path: polygon(100% 50%, 0 0, 0 100%);
+}
+@keyframes coach-in {
+  from {
+    opacity: 0;
+    transform: translate(-60%, 20%) rotate(-12deg);
+  }
+}
+@keyframes coach-breathe {
+  50% {
+    transform: rotate(-1.4deg) translateY(1px);
+  }
+}
+@keyframes coach-nod {
+  30% {
+    transform: rotate(3deg) translateY(2px);
+  }
+  65% {
+    transform: rotate(-2deg);
+  }
+}

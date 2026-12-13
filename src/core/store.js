@@ -9,6 +9,8 @@ const defaults = () => ({
   device: null,
   sound: true,
   music: true,
+  // the intro plays by itself only once
+  introSeen: false,
   // runs[age][level] = { attempts, time, stars, done }, levels 1..6 (chapter = ceil(level/2))
   runs: {},
   runsVersion: 2,
@@ -22,6 +24,7 @@ function sanitize(raw) {
   if (DEVICES.includes(raw.device)) d.device = raw.device;
   if (typeof raw.sound === "boolean") d.sound = raw.sound;
   if (typeof raw.music === "boolean") d.music = raw.music;
+  if (typeof raw.introSeen === "boolean") d.introSeen = raw.introSeen;
   // progress from the three-level version doesn't map onto the chapters
   if (raw.runs && typeof raw.runs === "object" && raw.runsVersion === 2) {
     for (const age of AGES) {

@@ -6,8 +6,27 @@ import { play } from "../core/sound.js";
 
 const NS = "http://www.w3.org/2000/svg";
 
+// A loose version of the success zone for kids: wider than the real one, on round numbers,
+// and not centred on the answer, so it points the way without giving it away.
+function roughZone(bar) {
+  const span = bar.max - bar.min;
+  const raw = span / 10;
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 5, 10].map((k) => k * mag).find((k) => k >= raw);
+  const w = Math.max(bar.hi - bar.lo, span * 0.08);
+  let lo = Math.max(bar.min, Math.floor((bar.lo - w * 1.6) / step) * step);
+  let hi = Math.min(bar.max, Math.ceil((bar.hi + w * 0.6) / step) * step);
+  // never let the hint cover the value that just missed
+  if (bar.you > bar.hi && bar.you <= hi)
+    hi = Math.max(bar.hi, Math.floor((bar.you - step * 0.01) / step) * step);
+  if (bar.you < bar.lo && bar.you >= lo)
+    lo = Math.min(bar.lo, Math.ceil((bar.you + step * 0.01) / step) * step);
+  const digits = step >= 1 ? 0 : step >= 0.1 ? 1 : 2;
+  return { ...bar, lo, hi, loose: true, digits: Math.max(digits, bar.digits ?? 0) };
+}
+
 // Ruler with the success zone and a red mark where the player's value was.
-function zoneBar({ lo, hi, you, min, max, unit, digits = 0 }) {
+function zoneBar({ lo, hi, you, min, max, unit, digits = 0, loose = false }) {
   const svg = document.createElementNS(NS, "svg");
   svg.setAttribute("viewBox", "0 0 400 64");
   const rc = rough.svg(svg);
@@ -51,7 +70,7 @@ function zoneBar({ lo, hi, you, min, max, unit, digits = 0 }) {
     label(
       (X(lo) + X(hi)) / 2,
       18,
-      `${t("report.zone")} ${fmt(lo, digits)}–${fmt(hi, digits)} ${unit}`,
+      `${t("report.zone")}${loose ? `: ${t("report.roughly")}` : ""} ${fmt(lo, digits)}–${fmt(hi, digits)} ${unit}`,
       "#3a7137",
     );
   }
@@ -59,8 +78,19 @@ function zoneBar({ lo, hi, you, min, max, unit, digits = 0 }) {
   return svg;
 }
 
-export function openReport({ data, outcome, first, stars, onAgain, onReplay, onNext }) {
+// zone: "hide" keeps the answer to the player, "rough" shows a loose hint, "exact" the real range
+export function openReport({
+  data,
+  outcome,
+  first,
+  stars,
+  zone = "hide",
+  onAgain,
+  onReplay,
+  onNext,
+}) {
   const win = outcome === "success";
+  const bar = data.bar && !win && zone !== "hide" ? data.bar : null;
   const rows = data.rows
     .map(([k, v]) => `<div class="nrow"><span>${k}</span><b>${v}</b></div>`)
     .join("");
@@ -72,7 +102,7 @@ export function openReport({ data, outcome, first, stars, onAgain, onReplay, onN
       <h2>${data.title}</h2>${starRow}
       ${first && !win ? `<div class="first">${t("report.first")}</div>` : ""}
       <div class="why">${data.why}</div>${rows}
-      ${data.bar && !win ? '<div class="bar"></div>' : ""}
+      ${bar ? '<div class="bar"></div>' : ""}
       ${data.tip && !win ? `<div class="tip">${data.tip}</div>` : ""}
       <div class="row">
         <button class="pb" data-act="replay">${icons.retry}<span>${t("report.replay")}</span></button>
@@ -84,7 +114,8 @@ export function openReport({ data, outcome, first, stars, onAgain, onReplay, onN
       </div></div>`,
     { dismissible: false },
   );
-  if (data.bar && !win) m.el.querySelector(".bar").append(zoneBar(data.bar));
+  if (bar)
+    m.el.querySelector(".bar").append(zoneBar(zone === "rough" ? roughZone(bar) : bar));
   if (win)
     [0, 1, 2]
       .slice(0, stars)

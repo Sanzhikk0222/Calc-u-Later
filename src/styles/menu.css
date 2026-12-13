@@ -305,3 +305,92 @@
 [data-device="phone"][data-orient="land"] .set-note > .hand {
   font-size: 2cqw;
 }
+
+/* Opening film */
+.menu.intro-on .sticky {
+  visibility: hidden;
+  animation: none;
+}
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  background: var(--paper);
+}
+.intro-film {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: var(--paper);
+}
+.intro-tap {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  border: 0;
+  background: rgba(246, 240, 223, 0.35);
+  color: var(--graphite);
+  font-size: clamp(1.6rem, 3.4vw, 2.8rem);
+  cursor: pointer;
+}
+.intro-tap .hand {
+  animation: tap-pulse 2.2s ease-in-out infinite;
+}
+.intro-play {
+  width: clamp(70px, 9vw, 110px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 3px solid var(--graphite);
+  background: rgba(255, 255, 255, 0.7)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 6.5 18 12l-9 5.5z' fill='%2334313d'/%3E%3C/svg%3E")
+    55% 50% / 55% no-repeat;
+  box-shadow: 3px 4px 0 rgba(52, 49, 61, 0.18);
+  transition: transform 0.2s var(--ease);
+}
+.intro-tap:hover .intro-play {
+  transform: scale(1.06);
+}
+.intro-skip {
+  position: absolute;
+  right: max(18px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  font-size: 1.2rem;
+  padding: 0.4rem 1rem;
+  background: rgba(255, 255, 255, 0.6);
+  opacity: 0.85;
+  animation: veil-in 0.6s 0.4s both;
+}
+.intro-dim {
+  position: absolute;
+  inset: 0;
+  background: #17151c;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.65s ease-in;
+}
+.intro.dark .intro-dim {
+  opacity: 1;
+}
+.intro.lift {
+  background: transparent;
+  pointer-events: none;
+}
+.intro.lift .intro-film,
+.intro.lift .intro-skip {
+  display: none;
+}
+.intro.lift .intro-dim {
+  opacity: 0;
+  transition: opacity 0.9s ease-out;
+}
+@keyframes tap-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}

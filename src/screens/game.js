@@ -7,6 +7,8 @@ import { createSlider } from "../ui/slider.js";
 import { createChoice } from "../ui/choice.js";
 import { createGraph } from "../ui/graph.js";
 import { openHelper } from "../ui/helper.js";
+import { createCoach, pick } from "../ui/coach.js";
+import { openChapterDone } from "../modals/chapterDone.js";
 import { sketchAll } from "../ui/sketch.js";
 import { icons } from "../ui/icons.js";
 import { openModal, hasModal } from "../ui/modal.js";
@@ -33,6 +35,7 @@ export function mount(root, { go, level: n = 1 }) {
   let busy = false;
   let since = performance.now();
   let pausedAt = 0;
+  let chapterJustDone = false;
 
   const el = document.createElement("div");
   el.className = "screen game";
@@ -67,6 +70,16 @@ export function mount(root, { go, level: n = 1 }) {
   el.querySelector(".book").classList.add("pb");
   el.querySelector(".graph").classList.add("pb");
   if (sessionStorage.getItem("portrait-ok")) el.classList.add("portrait-ok");
+  const coach = createCoach(el);
+  let coachTip = "";
+  let froze = false;
+  let idle = 0;
+  const nudgeLater = () => {
+    clearTimeout(idle);
+    idle = setTimeout(() => {
+      if (!busy && !hasModal()) coach.say(t("coach.idle"), { ms: 6000 });
+    }, 25000);
+  };
 
   const canvas = el.querySelector("canvas");
   const stage = createStage(canvas, level, display);
@@ -75,6 +88,7 @@ export function mount(root, { go, level: n = 1 }) {
   const sliders = controlsDef.map((c) => {
     const onInput = (v) => {
       values = { ...values, [c.key]: v };
+      nudgeLater();
       refresh();
     };
     const s = c.options
@@ -155,6 +169,7 @@ export function mount(root, { go, level: n = 1 }) {
     const panel = el.querySelector(".panel").getBoundingClientRect();
     const portrait = r.height > r.width;
     el.style.setProperty("--hud-b", `${Math.round(top.bottom - r.top)}px`);
+    el.style.setProperty("--panel-h", `${Math.round(r.bottom - panel.top)}px`);
     const counters = el.querySelector(".counters").getBoundingClientRect();
     const hudBottom = portrait ? Math.max(top.bottom, counters.bottom) : top.bottom;
     let pad = {
@@ -163,6 +178,9 @@ export function mount(root, { go, level: n = 1 }) {
       t: portrait ? hudBottom + 12 : Math.min(hudBottom + 8, r.height * 0.22),
       b: r.bottom - panel.top + 12,
     };
+    // keep the scene clear of Newton standing at the left edge
+    const face = coach.el.querySelector(".coach-face").getBoundingClientRect();
+    if (!portrait && face.width) pad.l = Math.max(pad.l, face.right - r.left + 4);
     // The textbook sheet sits over the scene's top-right corner. Step around it
     // (below or to the left), whichever keeps the scene bigger.
     const book = el.querySelector(".book").getBoundingClientRect();
@@ -200,6 +218,8 @@ export function mount(root, { go, level: n = 1 }) {
     if (busy || hasModal()) return;
     setBusy(true);
     music.duck(true);
+    clearTimeout(idle);
+    coach.say(pick(t("coach.launch")), { ms: 1800 });
     const firstTry = getRun(age, n).attempts === 0;
     stage.launch((run) => finish(run, firstTry));
   }
@@ -210,13 +230,25 @@ export function mount(root, { go, level: n = 1 }) {
     const success = run.outcome === "success";
     el.classList.remove("slow", "frozen");
     const firstMiss = !success && !getRun(age, n).missed;
+    const chapterBefore = LEVELS.filter((lv) => lv.chapter === level.chapter).every(
+      (lv) => getRun(age, lv.n).done,
+    );
     const rec = recordAttempt(age, n, { success, seconds });
     play(success ? "success" : "fail", { volume: 0.9 });
     buzz(success ? [18, 60, 18] : 70);
     music.duck(false);
     renderCounters();
+    const chapterLevels = LEVELS.filter((lv) => lv.chapter === level.chapter);
+    const chapterNow = chapterLevels.every((lv) => getRun(age, lv.n).done);
+    chapterJustDone = success && chapterNow && !chapterBefore;
+    if (success) coach.say(pick(t("coach.win")), { ms: 3000 });
+    else {
+      const hint = level.hint?.(params, run);
+      coachTip = `${pick(t("coach.miss"))} ${hint?.tips?.[0] ?? hint?.text ?? ""}`;
+    }
     // kids get Newton himself after the first miss on a level
     if (firstMiss && age === "kids" && level.hint) {
+      coachTip = "";
       setTimeout(() => showHelper(run, firstTry, rec.stars), 450);
       return;
     }
@@ -241,25 +273,38 @@ export function mount(root, { go, level: n = 1 }) {
   }
 
   function showReport(run, firstTry, stars) {
+    // only kids get a hint of where the answer lies, and only from the second miss on
+    const { attempts, done } = getRun(age, n);
+    const zone = age === "kids" && !done && attempts >= 2 ? "rough" : "hide";
     openReport({
       data: level.report(params, run),
       outcome: run.outcome,
       first: firstTry,
       stars,
+      zone,
       onAgain: () => {
         setBusy(false);
         stage.setup(params, values, pred);
         drawGraph(null, 0);
         renderBook();
+        if (coachTip) setTimeout(() => coach.say(coachTip, { ms: 9000 }), 350);
+        nudgeLater();
       },
       onReplay: () => stage.replay(() => showReport(run, false, stars)),
       onNext: () => {
-        if (n < LEVELS.length) go("game", { level: n + 1 });
-        else
-          openResults({
-            onMenu: () => go("menu"),
-            onAgain: () => go("game", { level: 1 }),
-          });
+        const onward = () => {
+          if (n < LEVELS.length) go("game", { level: n + 1 });
+          else
+            openResults({
+              onMenu: () => go("menu"),
+              onAgain: () => go("game", { level: 1 }),
+            });
+        };
+        // finishing a chapter: Newton writes the law back into his notebook first
+        if (chapterJustDone) {
+          chapterJustDone = false;
+          openChapterDone(level.chapter, { onClose: onward });
+        } else onward();
       },
     });
   }
@@ -352,7 +397,13 @@ export function mount(root, { go, level: n = 1 }) {
     el.classList.toggle("slow", on);
     if (on) buzz(25);
   });
-  stage.onFreeze((on) => el.classList.toggle("frozen", on));
+  stage.onFreeze((on) => {
+    el.classList.toggle("frozen", on);
+    if (on && !froze) {
+      froze = true;
+      coach.say(t("coach.freeze"), { ms: 3400 });
+    }
+  });
   let graphTick = 0;
   stage.onFrame((mode, simT, run) => {
     if (mode === "setup" || ++graphTick % 3) return;
@@ -364,10 +415,20 @@ export function mount(root, { go, level: n = 1 }) {
   layout();
   stage.start();
   music.play("level");
+  const greet = setTimeout(() => {
+    if (!hasModal())
+      coach.say(pick(t(getRun(age, n).attempts ? "coach.back" : "coach.hello")), {
+        ms: 6500,
+      });
+  }, 900);
+  nudgeLater();
 
   return {
     el,
     destroy() {
+      clearTimeout(idle);
+      clearTimeout(greet);
+      coach.destroy();
       stage.destroy();
       ro.disconnect();
       clearInterval(tick);

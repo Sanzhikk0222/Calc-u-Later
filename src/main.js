@@ -39,7 +39,10 @@ const dev = import.meta.env.DEV ? new URLSearchParams(location.search) : null;
 
 Promise.all([fonts, media]).finally(() => {
   if (dev?.get("level")) go("game", { level: Number(dev.get("level")) });
-  else go("menu");
+  else {
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    go("menu", { intro: !getState().introSeen && !calm });
+  }
   // let the menu paint once under the loader, then lift it
   requestAnimationFrame(() =>
     requestAnimationFrame(() => {

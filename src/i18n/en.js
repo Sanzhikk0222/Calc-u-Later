@@ -1,5 +1,10 @@
 export default {
-  tagline: "Shall we think?",
+  tagline: "Help Newton!",
+  intro: {
+    skip: "skip",
+    tap: "tap to begin",
+    replay: "intro",
+  },
   units: {
     N: "N",
     kg: "kg",
@@ -115,6 +120,7 @@ export default {
     again: "try again",
     next: "next",
     zone: "success zone",
+    roughly: "roughly",
     you: "you",
     first: "The first try is always a lesson: now you can see what went wrong.",
   },
@@ -168,6 +174,28 @@ export default {
         text: "Throw a weight back and you get pushed forward. That's how rockets fly.",
       },
     ],
+  },
+  coach: {
+    hello: [
+      "Hello, colleague! The dashed line shows what will happen. Move the sliders and watch it.",
+      "Good to see you! Check the forecast first, then press Go.",
+    ],
+    back: ["Let's carry on!", "Back to work, colleague!"],
+    launch: ["Let's see!", "Here we go!", "Hold your breath…"],
+    freeze: "Freeze frame! The arrows are the forces acting right now.",
+    win: ["Brilliant!", "Now that's precision!", "I couldn't have done better myself!"],
+    miss: [
+      "No harm done, colleague.",
+      "So close! One more try.",
+      "A miss is an experiment too.",
+    ],
+    idle: "Don't be afraid to press Go: you can always run it again.",
+  },
+  chapterDone: {
+    thanks: "Thank you, colleague!",
+    text: "The \u201c{name}\u201d page is back in my notebook. Let me write it down!",
+    saved: "noted",
+    next: "next",
   },
   helper: {
     who: "Isaac Newton:",

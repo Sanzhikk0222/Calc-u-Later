@@ -9,10 +9,11 @@ import { openLaws } from "../modals/laws.js";
 import { openControls } from "../modals/controls.js";
 import { openDevice } from "../modals/device.js";
 import { createNewtonScene } from "../ui/newtonScene.js";
+import { playIntro } from "../ui/intro.js";
 
 const base = import.meta.env.BASE_URL;
 
-export function mount(root, { go }) {
+export function mount(root, { go, intro = false }) {
   const el = document.createElement("div");
   el.className = "screen menu";
   el.innerHTML = `
@@ -33,7 +34,10 @@ export function mount(root, { go }) {
           <button class="pb small" data-act="sound" data-r="8"></button>
           <button class="pb small" data-act="music" data-r="8"></button>
         </div>
-        <button class="pb small" data-act="device" data-r="8"></button>
+        <div class="set-row">
+          <button class="pb small" data-act="device" data-r="8"></button>
+          <button class="pb small" data-act="intro" data-r="8"></button>
+        </div>
       </div>
       <div class="sticky mint prog-note"><span class="hand" data-t="menu.progress"></span><span class="laws-done"></span></div>
     </div>`;
@@ -64,6 +68,8 @@ export function mount(root, { go }) {
       `<span>♪ ${t("menu.music")}: ${t(s.music ? "menu.on" : "menu.off")}</span>`;
     el.querySelector('[data-act="device"]').innerHTML =
       `${icons[s.device || "desktop"]}<span>${t("menu.device")}: ${t(`device.${s.device || "desktop"}`)}</span>`;
+    el.querySelector('[data-act="intro"]').innerHTML =
+      `${icons.play}<span>${t("intro.replay")}</span>`;
     const done = el.querySelector(".laws-done");
     done.replaceChildren();
     ["I", "II", "III"].forEach((n, i) => {
@@ -99,7 +105,28 @@ export function mount(root, { go }) {
       renderText();
     },
     device: () => openDevice({ onClose: renderText }),
+    intro: () => runIntro(false),
   };
+
+  // the opening scene plays over the menu's own stage; the stickies wait underneath
+  let introOn = false;
+  async function runIntro(waitForTap) {
+    if (introOn || hasModal()) return;
+    introOn = true;
+    el.classList.add("intro-on");
+    const { finished } = playIntro({
+      stage: el.querySelector(".menu-stage"),
+      base,
+      waitForTap,
+    });
+    await finished;
+    setPref("introSeen", true);
+    el.classList.remove("intro-on");
+    introOn = false;
+    music.play("menu");
+    if (!getState().device)
+      setTimeout(() => openDevice({ first: true, onClose: renderText }), 900);
+  }
 
   el.addEventListener("click", (e) => {
     const b = e.target.closest("button");
@@ -117,7 +144,7 @@ export function mount(root, { go }) {
   });
 
   const onKey = (e) => {
-    if (hasModal() || e.repeat) return;
+    if (introOn || hasModal() || e.repeat) return;
     if (e.key === "Enter") actions.play();
     else if (e.key.toLowerCase() === "l") actions.laws();
     else if (e.key.toLowerCase() === "k") actions.controls();
@@ -126,9 +153,10 @@ export function mount(root, { go }) {
   const offLang = onLang(renderText);
 
   renderText();
-  music.play("menu");
+  if (!intro) music.play("menu");
   setTimeout(() => music.warm("level"), 4000);
-  if (!getState().device)
+  if (intro) runIntro(true);
+  else if (!getState().device)
     setTimeout(() => openDevice({ first: true, onClose: renderText }), 400);
 
   return {
