@@ -1,5 +1,5 @@
 export default {
-  tagline: "Оживи учебник",
+  tagline: "Помозгуем?",
   units: {
     N: "Н",
     kg: "кг",

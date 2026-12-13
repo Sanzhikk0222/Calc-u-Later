@@ -1,5 +1,5 @@
 export default {
-  tagline: "Оқулықты жандандыр",
+  tagline: "Ойланайық па?",
   units: {
     N: "Н",
     kg: "кг",

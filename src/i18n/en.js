@@ -1,5 +1,5 @@
 export default {
-  tagline: "Bring the textbook to life",
+  tagline: "Shall we think?",
   units: {
     N: "N",
     kg: "kg",
